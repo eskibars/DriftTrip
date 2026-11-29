@@ -1,0 +1,25 @@
+[Unit]
+Description=DriftTrip app
+After=network.target
+
+[Service]
+Type=simple
+User=python-server
+Group=python-server
+WorkingDirectory=/home/python-server/DriftTrip
+
+ExecStart=/home/python-server/DriftTrip/start_drift_trip.sh
+
+Restart=always
+RestartSec=5
+
+# Secrets (Google API keys, ADMIN_USERNAME/ADMIN_PASSWORD) live in the
+# project's .env file, which config.py loads via python-dotenv. Do not add
+# them here: unit files are world-readable. Keep .env mode 0600.
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/home/python-server/DriftTrip/.env
+
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
