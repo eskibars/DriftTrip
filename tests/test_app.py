@@ -197,6 +197,22 @@ class TestRateLimiting:
         resp = app_client.post("/api/videos/lookup", json={"cities": []})
         assert resp.status_code == 429
 
+    def test_rate_limit_keys_on_forwarded_ip_behind_proxy(self, app_client, clean_rate_limiter, monkeypatch):
+        """Behind the reverse proxy every request arrives from 127.0.0.1, so
+        limits must key on X-Forwarded-For rather than the proxy address."""
+        import config as config_module
+
+        monkeypatch.setattr(config_module, "RATE_LIMIT_ROUTE_PER_MINUTE", 1)
+        body = {"source": "Cincinnati, OH", "destination": "Cleveland, OH"}
+        # Client A exhausts its budget (500 = hit recorded, no API key).
+        resp = app_client.post("/api/route", json=body, headers={"X-Forwarded-For": "198.51.100.10"})
+        assert resp.status_code == 500
+        resp = app_client.post("/api/route", json=body, headers={"X-Forwarded-For": "198.51.100.10"})
+        assert resp.status_code == 429
+        # Client B is a different real client and keeps its own budget.
+        resp = app_client.post("/api/route", json=body, headers={"X-Forwarded-For": "198.51.100.11"})
+        assert resp.status_code == 500
+
 
 # ── Route response cache ─────────────────────────────────────────────────────
 

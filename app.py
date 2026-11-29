@@ -6,6 +6,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from flask import Flask, render_template, request, jsonify, send_from_directory
 import googlemaps
 import requests as http_requests
@@ -14,6 +15,11 @@ import config
 import db
 
 app = Flask(__name__)
+
+# In production the app runs behind a reverse proxy (Caddy). Trust its single
+# X-Forwarded-For hop so per-IP rate limits key on real clients instead of
+# collapsing every visitor into the proxy's 127.0.0.1 address.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 # Refuse absurdly large request bodies before Werkzeug buffers them.
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
